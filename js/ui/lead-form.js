@@ -4,6 +4,7 @@ import { openDialog } from './dialogs.js';
 import { track } from '../lib/track.js';
 
 const WA_NUMBER = '5564981150825';
+const EMAIL = 'contato@grupobrshare.com';
 const TOTAL = 4;
 const LABELS = {
   projectType: {
@@ -31,6 +32,12 @@ export function initLeadForm() {
   const submit = form.querySelector('[data-lead-submit]');
   const count = form.querySelector('[data-lead-count]');
   const waLink = form.querySelector('[data-lead-wa]');
+  const waLabel = form.querySelector('[data-wa-label]');
+  const mailLink = form.querySelector('[data-lead-mail]');
+  const successTitle = form.querySelector('[data-success-title]');
+  const successText = form.querySelector('[data-success-text]');
+  const endpoint = form.dataset.endpoint || '';
+  const successDefaults = { title: successTitle.textContent, text: successText.textContent, wa: waLabel.textContent };
   const el = form.elements;
 
   let current = 1;
@@ -145,11 +152,20 @@ export function initLeadForm() {
     data.consent = el.consent.checked;
 
     try {
-      const res = await fetch('/api/lead', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(data),
-      });
+      // Static hosting (GitHub Pages) has no backend: POST answers 404/405, or there is no endpoint at all.
+      // In that case hand the lead off to WhatsApp / e-mail with everything pre-filled.
+      if (!endpoint) return handoff(data);
+      let res;
+      try {
+        res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+      } catch {
+        return handoff(data); // network error / no server
+      }
+      if ([404, 405, 501].includes(res.status)) return handoff(data);
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
 
@@ -193,7 +209,24 @@ export function initLeadForm() {
     track('lead_open', { source: trigger.dataset.source });
   });
 
+  function handoff(data) {
+    submit.dataset.state = 'idle';
+    successTitle.textContent = 'Falta só um passo.';
+    successText.textContent =
+      'Seu resumo já está pronto. Envie pelo WhatsApp ou por e-mail e nossa equipe responde em breve.';
+    waLabel.textContent = 'Enviar pelo WhatsApp';
+    waLink.href = whatsappSummary(data);
+    mailLink.href = mailSummary(data);
+    mailLink.hidden = false;
+    track('lead_handoff', { projectType: data.projectType, stage: data.stage });
+    go(TOTAL + 1);
+  }
+
   function reset() {
+    successTitle.textContent = successDefaults.title;
+    successText.textContent = successDefaults.text;
+    waLabel.textContent = successDefaults.wa;
+    mailLink.hidden = true;
     form.reset();
     submit.dataset.state = 'idle';
     form.querySelectorAll('.field[data-invalid]').forEach((f) => f.removeAttribute('data-invalid'));
@@ -204,13 +237,26 @@ export function initLeadForm() {
   go(1, { focus: false });
 }
 
-function whatsappSummary(d) {
-  const lines = [
-    'Olá! Vim pelo site da BRShare e enviei meu projeto pelo formulário.',
+function summaryLines(d) {
+  return [
     d.projectType && `Tipo: ${LABELS.projectType[d.projectType] || d.projectType}`,
     d.stage && `Estágio: ${LABELS.stage[d.stage] || d.stage}`,
     (d.city || d.uf) && `Local: ${[d.city, d.uf].filter(Boolean).join(' — ')}`,
-    d.name && `Nome: ${d.name}${d.company ? ` (${d.company})` : ''}`,
+    d.size && `Porte: ${d.size}`,
+    d.name && `Nome: ${d.name}${d.company ? ` (${d.company}${d.role ? `, ${d.role}` : ''})` : ''}`,
+    d.email && `E-mail: ${d.email}`,
+    d.phone && `WhatsApp: ${d.phone}`,
+    d.message && `Mensagem: ${d.message}`,
   ].filter(Boolean);
+}
+
+function mailSummary(d) {
+  const subject = `Projeto (${LABELS.projectType[d.projectType] || 'novo'}) — ${d.name || 'site BRShare'}`;
+  const body = ['Olá! Vim pelo site da BRShare e gostaria de avaliar meu projeto.', '', ...summaryLines(d)].join('\n');
+  return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+function whatsappSummary(d) {
+  const lines = ['Olá! Vim pelo site da BRShare. Seguem os dados do meu projeto:', ...summaryLines(d)];
   return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
