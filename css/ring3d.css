@@ -1,0 +1,225 @@
+/* ==========================================================================
+   Ring 3D — the logo as real CSS 3D layers (no WebGL).
+   .ring3d (perspective) > __stage (pose / step rotation) > __tilt (pointer spring)
+   > __layer ×6 (one depth per colour group, counter-scaled so the logo is exact at rest)
+   > .cap (position + angle) > __fly (entrance) > __body (ripple / glass) > __fill (colour)
+   Only transform / opacity / clip-path animate. No filters or overflow on 3D nodes
+   (they would flatten the scene).
+   ========================================================================== */
+
+.ring3d {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 333 / 360;
+  perspective: 1400px;
+}
+
+.ring3d__stage,
+.ring3d__tilt,
+.ring3d__layer {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.ring3d__layer {
+  transform: translateZ(var(--z)) scale(var(--s));
+}
+
+.cap {
+  --c: var(--cyan);
+  /* cylinder shading across the tube: light from the upper-left */
+  --tube: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--c) 58%, #fff) 0%,
+    var(--c) 30%,
+    var(--c) 66%,
+    color-mix(in srgb, var(--c) 72%, #000) 100%
+  );
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: 5.333%;
+  transform: translate(-50%, -50%) rotate(var(--a));
+  transform-style: preserve-3d;
+}
+
+.cap[data-step='2'] { --c: var(--violet); }
+.cap[data-step='3'] { --c: var(--magenta); }
+.cap[data-step='4'] { --c: var(--orange); }
+.cap[data-step='5'] { --c: var(--amber); }
+
+.cap--dot {
+  height: auto;
+  aspect-ratio: 1;
+  /* a droplet: spherical highlight */
+  --tube: radial-gradient(
+    circle at 34% 30%,
+    color-mix(in srgb, var(--c) 40%, #fff) 0%,
+    var(--c) 46%,
+    color-mix(in srgb, var(--c) 70%, #000) 100%
+  );
+}
+
+.cap__fly,
+.cap__body {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  transform-style: preserve-3d;
+}
+
+.cap__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--tube);
+}
+
+.ring3d__splash {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 18%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid var(--amber);
+  transform: translate(-50%, -50%) scale(0.2);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- Entrance: strokes fly in from depth and draw along their length ---------- */
+
+.js .ring3d[data-enter='view']:not(.is-in) .cap__fly {
+  opacity: 0;
+}
+
+.ring3d.is-in .cap__fly {
+  animation: cap-fly 1100ms var(--ease-out) both;
+  animation-delay: var(--d);
+}
+
+.ring3d.is-in .cap__fill {
+  animation: cap-draw 900ms var(--ease-out) both;
+  animation-delay: var(--d);
+}
+
+.ring3d.is-in .cap--dot .cap__fly {
+  animation-delay: calc(var(--d) + 520ms);
+}
+
+.ring3d.is-in .cap--dot .cap__fill {
+  animation: none;
+}
+
+@keyframes cap-fly {
+  from {
+    transform: translateZ(-280px);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes cap-draw {
+  from {
+    clip-path: inset(0 100% 0 0 round 999px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 999px);
+  }
+}
+
+/* ---------- Poses ---------- */
+
+.ring3d--hero .ring3d__stage {
+  transform: rotateX(8deg) rotateY(-14deg);
+}
+
+.ring3d--cta .ring3d__stage {
+  transform: rotateX(10deg) rotateY(-20deg);
+}
+
+/* ---------- Método: glass tubes that fill with colour, one group per step ---------- */
+
+.ring3d--steps .ring3d__stage {
+  transform: rotateX(18deg) rotateY(-28deg);
+  transition: transform 1000ms var(--ease-in-out);
+}
+
+.ring3d--steps .cap__body {
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.ring3d--steps .cap__fill {
+  clip-path: inset(0 100% 0 0 round 999px);
+  transition: clip-path 420ms var(--ease-out);
+}
+
+/* rising liquid: fills from the lower-left end of each tube */
+.ring3d--steps .cap[data-on] .cap__fill {
+  clip-path: inset(0 0 0 0 round 999px);
+  transition: clip-path 1000ms var(--ease-in-out) var(--gd);
+}
+
+/* the dot is a droplet that falls into place on the last step */
+.ring3d--steps .cap--dot .cap__fill {
+  clip-path: none;
+  opacity: 0;
+  transform: translateY(-520%);
+  transition:
+    transform 250ms var(--ease-out),
+    opacity 200ms ease;
+}
+
+.ring3d--steps .cap--dot[data-on] .cap__fill {
+  opacity: 1;
+  transform: none;
+  /* gravity: accelerating fall (physical motion, not UI) */
+  transition:
+    transform 560ms cubic-bezier(0.55, 0, 1, 0.45) 500ms,
+    opacity 120ms ease 500ms;
+}
+
+/* Small sticky ring on phones: keep it face-on (an 88px ring gains nothing from the turn) */
+@media (max-width: 1023px) {
+  .ring3d--steps .ring3d__stage {
+    transform: none !important;
+  }
+}
+
+/* ---------- Reduced motion: no depth motion, no flights, opacity only ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ring3d.is-in .cap__fly,
+  .ring3d.is-in .cap__fill,
+  .ring3d.is-in .cap--dot .cap__fly {
+    animation: fade-in 400ms ease both;
+  }
+
+  .ring3d--steps .ring3d__stage {
+    transition: none;
+  }
+
+  .ring3d--steps .cap__fill,
+  .ring3d--steps .cap--dot .cap__fill {
+    clip-path: none;
+    transform: none;
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+
+  .ring3d--steps .cap[data-on] .cap__fill,
+  .ring3d--steps .cap--dot[data-on] .cap__fill {
+    opacity: 1;
+    transition: opacity 200ms ease;
+  }
+}

@@ -1,0 +1,93 @@
+/* ==========================================================================
+   BRShare — design tokens
+   Colours sampled from the ring mark; motion values from the Emil Kowalski
+   design-engineering skills. Use only these values.
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/geist-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/geist-mono-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+:root {
+  /* Ink (dark) */
+  --ink-1000: #070709;
+  --ink-950: #0b0b0e;
+  --ink-900: #121216;
+  --ink-800: #1a1a20;
+  --ink-700: #26262e;
+
+  /* Bone (light) */
+  --bone-50: #f5f2ec;
+  --bone-100: #ece7dd;
+  --bone-200: #dcd5c7;
+  --stone-600: #5e5a53;
+
+  /* Spectrum — the ring mark. Graphics, accents and focus only; never large fills. */
+  --cyan: #14a9e2;
+  --violet: #81368b;
+  --magenta: #d4358b;
+  --orange: #eb6032;
+  --amber: #f59c2e;
+
+  /* Type */
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --t-display-xl: clamp(2.75rem, 5.8vw, 6rem);
+  --t-display-l: clamp(2.25rem, 5vw, 5rem);
+  --t-display-m: clamp(1.875rem, 3.4vw, 3.5rem);
+  --t-h3: clamp(1.375rem, 2vw, 2rem);
+  --t-body-l: clamp(1.0625rem, 1.3vw, 1.375rem);
+  --t-body: 1rem;
+  --t-small: 0.875rem;
+  --t-eyebrow: 0.75rem;
+
+  /* Layout */
+  --max: 1360px;
+  --gutter: clamp(16px, 4vw, 48px);
+  --col-gap: clamp(16px, 2vw, 32px);
+  --section-y: clamp(96px, 14vw, 200px);
+  --header-h: 72px;
+  --r-s: 6px;
+  --r-m: 16px;
+  --r-l: 24px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 160ms;
+  --dur-hover: 200ms;
+  --dur-ui: 240ms;
+  --dur-reveal: 600ms;
+  --dur-media: 900ms;
+  --dur-drawer: 450ms;
+
+  /* Semantic (switched by html[data-theme]) */
+  --bg: var(--ink-950);
+  --fg: var(--bone-50);
+}
+
+html[data-theme='bone'] {
+  --bg: var(--bone-50);
+  --fg: var(--ink-950);
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --header-h: 60px;
+  }
+}

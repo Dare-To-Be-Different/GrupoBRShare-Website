@@ -1,0 +1,512 @@
+/* ==========================================================================
+   Base: reset, document, typography, utilities, reveal system
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Components set their own display; [hidden] must still win */
+[hidden] {
+  display: none !important;
+}
+
+html {
+  /* Safety net: horizontally scrollable components scroll inside themselves, never the page */
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  color-scheme: dark;
+  scroll-padding-top: var(--header-h);
+}
+
+html[data-theme='bone'] {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--t-body);
+  line-height: 1.6;
+  font-weight: 400;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition:
+    background-color 600ms ease,
+    color 600ms ease;
+}
+
+/* Static grain — never animated (a full-screen repaint per frame is not worth it) */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+img,
+svg,
+video,
+picture {
+  display: block;
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+blockquote,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+}
+
+ul[role='list'],
+ol[role='list'] {
+  list-style: none;
+  padding: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+input,
+select,
+textarea {
+  font-size: 16px; /* prevents iOS focus zoom */
+}
+
+button,
+a,
+[role='button'],
+label {
+  touch-action: manipulation;
+}
+
+button,
+[role='button'] {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--magenta);
+  color: var(--bone-50);
+}
+
+/* ---------- Layout ---------- */
+
+.container {
+  width: min(100% - 2 * var(--gutter), var(--max));
+  margin-inline: auto;
+}
+
+.grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+}
+
+/* ---------- Typography ---------- */
+
+.display-xl,
+.display-l,
+.display-m,
+.h3 {
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+.display-l {
+  font-size: var(--t-display-l);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.display-m {
+  font-size: var(--t-display-m);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.h3 {
+  font-size: var(--t-h3);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.body-l {
+  font-size: var(--t-body-l);
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+.hl {
+  /* Highlight chip: same font, brand-colour block. Text colour chosen for contrast:
+     ink on cyan (7.3:1) and orange (5.8:1), bone on violet (6.6:1). */
+  --hl-bg: var(--cyan);
+  --hl-fg: var(--ink-950);
+  padding: 0 0.16em 0.05em;
+  border-radius: 0.16em;
+  color: var(--hl-fg);
+  background-image: linear-gradient(var(--hl-bg), var(--hl-bg));
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: 100% 100%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.hl--violet {
+  --hl-bg: var(--violet);
+  --hl-fg: var(--bone-50);
+}
+
+.hl--orange {
+  --hl-bg: var(--orange);
+  --hl-fg: var(--ink-950);
+}
+
+/* Marker sweep: titles/manifesto start empty and sweep in when [data-hl-on] is set */
+.js [data-title-reveal] .hl,
+.js [data-manifesto] .hl {
+  color: inherit;
+  background-size: 0% 100%;
+  transition:
+    background-size 420ms var(--ease-out),
+    color 200ms ease;
+}
+
+.js [data-hl-on] .hl,
+.js .hl[data-hl-on] {
+  color: var(--hl-fg);
+  background-size: 100% 100%;
+  transition:
+    background-size 700ms var(--ease-in-out),
+    color 220ms ease 560ms; /* ink settles once the block has swept past the words */
+}
+
+/* Hero chip: CSS-only, plays at first paint after the words rise */
+.hl--load {
+  animation:
+    hl-sweep 750ms var(--ease-in-out) 640ms both,
+    hl-ink 240ms ease 1240ms both;
+}
+
+@keyframes hl-sweep {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+@keyframes hl-ink {
+  from {
+    color: var(--fg);
+  }
+}
+
+/* Emphasis inside muted paragraphs */
+.muted strong,
+.muted b {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+/* Brand underline that draws in under a key phrase */
+.ul {
+  background-image: linear-gradient(var(--ul, var(--cyan)), var(--ul, var(--cyan)));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 2px;
+  padding-bottom: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.js [data-reveal] .ul {
+  background-size: 0% 2px;
+  transition: background-size 900ms var(--ease-in-out) 350ms;
+}
+
+.js [data-reveal][data-visible] .ul {
+  background-size: 100% 2px;
+}
+
+.hero__lead .ul {
+  animation: ul-draw 900ms var(--ease-in-out) 1150ms both;
+}
+
+@keyframes ul-draw {
+  from {
+    background-size: 0% 2px;
+  }
+}
+
+/* Numbered section eyebrow: 02 /// Label — the strokes draw in */
+.eyebrow--sec {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.eyebrow__num {
+  font-weight: 600;
+}
+
+.eyebrow__label {
+  color: color-mix(in srgb, currentColor 70%, transparent);
+}
+
+.eyebrow--sec .hatch-chip {
+  color: var(--sec);
+}
+
+.js .eyebrow--sec .hatch-chip line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 500ms var(--ease-out) calc(var(--k) * 80ms + 120ms);
+}
+
+.js .eyebrow--sec[data-visible] .hatch-chip line {
+  stroke-dashoffset: 0;
+}
+
+/* Big outlined numerals that fill with colour when activated */
+.big-num {
+  display: block;
+  font-size: clamp(3.75rem, 7vw, 7rem);
+  line-height: 0.82;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, currentColor 32%, transparent);
+  transition:
+    color 600ms ease,
+    -webkit-text-stroke-color 600ms ease;
+}
+
+.big-num[data-on] {
+  color: var(--chip);
+  -webkit-text-stroke-color: transparent;
+}
+
+/* Card tilt glare (position set per element by tilt.js) */
+.tilt-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.14), transparent 55%);
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js [data-title-reveal] .hl,
+  .js [data-manifesto] .hl,
+  .js [data-hl-on] .hl,
+  .js .hl[data-hl-on],
+  .hl--load {
+    animation: none;
+    transition: none;
+  }
+
+  .hero__lead .ul {
+    animation: none;
+  }
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--t-eyebrow);
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 450;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+}
+
+/* Muted text and hairlines derive from currentColor so they follow the theme crossfade */
+.muted {
+  color: color-mix(in srgb, currentColor 70%, transparent);
+}
+
+.hairline-top {
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+
+/* ---------- Utilities ---------- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .nowrap-md {
+    white-space: nowrap;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--bone-50);
+  color: var(--ink-950);
+  font-weight: 500;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform var(--dur-ui) var(--ease-out);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* No-JS fallback: sections carry their own theme colours */
+html:not(.js) [data-theme='bone'] {
+  background: var(--bone-50);
+  color: var(--ink-950);
+}
+
+/* ---------- Reveal-on-view (IntersectionObserver sets [data-visible]) ---------- */
+
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(var(--reveal-y, 16px));
+  transition:
+    opacity var(--dur-reveal) var(--ease-out) var(--delay, 0ms),
+    transform var(--dur-reveal) var(--ease-out) var(--delay, 0ms);
+}
+
+.js [data-reveal='fade'] {
+  transform: none;
+}
+
+.js [data-reveal][data-visible] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Media: the frame clips upward while the image settles */
+.js [data-reveal='media'] {
+  opacity: 1;
+  transform: none;
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path var(--dur-media) var(--ease-in-out) var(--delay, 0ms);
+}
+
+.js [data-reveal='media'] img {
+  transform: scale(1.12);
+  transition: transform 1200ms var(--ease-out) var(--delay, 0ms);
+}
+
+.js [data-reveal='media'][data-visible] {
+  clip-path: inset(0 0 0 0);
+}
+
+.js [data-reveal='media'][data-visible] img {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    transition-duration: 200ms;
+  }
+
+  .js [data-reveal],
+  .js [data-reveal='media'] {
+    transform: none;
+    clip-path: none;
+    transition: opacity 400ms ease;
+  }
+
+  .js [data-reveal='media'] {
+    opacity: 0;
+  }
+
+  .js [data-reveal='media'][data-visible] {
+    opacity: 1;
+  }
+
+  .js [data-reveal='media'] img {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Programmatic focus targets (anchor navigation) don't need a ring */
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* SplitText line masks: room for descenders (ç, g, p) and italic overhang */
+.split-line-mask {
+  padding: 0.1em 0.08em 0.14em;
+  margin: -0.1em -0.08em -0.14em;
+}
+
+/* Page never scrolls behind an open dialog */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
