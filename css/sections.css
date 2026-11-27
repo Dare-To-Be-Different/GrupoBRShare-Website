@@ -104,6 +104,25 @@
   }
 }
 
+/* Highlight chip, sized to its line. An inline background covers the font's full ascent +
+   descent (1.0 + 0.295em in Geist), taller than this 0.95em line, so the chip ran over the
+   letters of the line above. Rendering the chip's own box at --k of the size shrinks it
+   (rounded corners, per-line fragments and the sweep all still work) and the words inside are
+   scaled back to full size. Band, in title ems from the baseline: bottom = 0.295 × k = 0.10
+   below, top = k + padding-top = 0.78 above (the i dots reach 0.72). */
+.hero-title .hl {
+  --k: 0.34;
+  font-size: calc(var(--k) * 1em);
+  padding: calc(0.44em / var(--k)) calc(0.16em / var(--k)) 0;
+  border-radius: calc(0.16em / var(--k));
+  /* the space between the two words is set at the chip's size: restore it (Geist space = 0.24em) */
+  word-spacing: calc(0.24em * (1 - var(--k)) / var(--k));
+}
+
+.hero-title .hl .w {
+  font-size: calc(1em / var(--k));
+}
+
 .hero__lead {
   max-width: 34em;
   animation: rise-12 700ms var(--ease-out) 420ms both;
@@ -193,8 +212,8 @@ html.has-scrolled .scroll-cue {
   .hero__ring {
     grid-column: 1;
     grid-row: 1;
+    justify-self: center;
     height: min(40svh, 380px);
-    margin-right: -14vw;
     margin-top: 12px;
   }
 
@@ -205,9 +224,14 @@ html.has-scrolled .scroll-cue {
     gap: 22px;
   }
 
+  .hero-title {
+    text-align: center;
+  }
+
+  /* centred behind the ring */
   .hero__glow {
     top: 0;
-    right: -40vw;
+    right: -10vw;
     width: 120vw;
   }
 }
@@ -859,6 +883,11 @@ html.has-scrolled .scroll-cue {
   margin-bottom: 6px;
 }
 
+/* per-step logo: phones only (desktop has the sticky ring) */
+.step__mark {
+  display: none;
+}
+
 /* outlined numeral fills with the step colour once reached */
 .step[data-active] .step__big,
 .step[data-done] .step__big {
@@ -888,42 +917,39 @@ html.has-scrolled .scroll-cue {
   height: 1px;
 }
 
+/* Phones: no sticky ring. Each step's header carries its own logo, and only that
+   step's colour fills in when the step lights up (method.js). */
 @media (max-width: 1023px) {
   .method__visual {
-    grid-column: 1 / -1;
-    position: sticky;
-    top: var(--header-h);
-    z-index: 2;
-    height: auto;
-    grid-template-rows: none;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    gap: 16px;
-    padding: 12px 0;
-    margin-inline: calc(-1 * var(--gutter));
-    padding-inline: var(--gutter);
-    background: var(--bg);
-    border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent);
-    /* fills the strip above the bar when the header slides away */
-    box-shadow: 0 calc(-1 * var(--header-h)) 0 var(--bg);
-  }
-
-  .method__ring {
-    height: 88px;
-  }
-
-  .method__status {
-    flex-direction: column;
-    gap: 2px;
+    display: none;
   }
 
   .method__steps {
     grid-column: 1 / -1;
-    grid-row: 3;
   }
 
   .step {
     min-height: 70svh;
+  }
+
+  .step__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 6px;
+  }
+
+  .step__head .step__big {
+    margin-bottom: 0;
+  }
+
+  .step__mark {
+    display: block;
+  }
+
+  .step__mark .ring3d {
+    height: 84px;
   }
 }
 
@@ -1073,6 +1099,12 @@ html.has-scrolled .scroll-cue {
   .projects__head h2,
   .projects__head p {
     grid-column: 1 / -1;
+  }
+
+  /* Start and end the scroll on the page gutter. `.projects` raises specificity above
+     the ol[role='list'] reset in base.css, which otherwise zeroes this padding. */
+  .projects .projects__track {
+    padding-inline: var(--gutter);
   }
 
   .project-card {
@@ -1400,7 +1432,20 @@ html.has-scrolled .scroll-cue {
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     margin-inline: calc(-1 * var(--gutter));
-    padding-inline: var(--gutter);
+  }
+
+  /* Start the scroll on the page gutter. `.team` raises specificity above the
+     ul[role='list'] reset in base.css, which otherwise zeroes this padding. */
+  .team .team__grid {
+    padding-inline: var(--gutter) 0;
+  }
+
+  /* End on the gutter too. A spacer item rather than inline-end padding, which not every
+     browser counts as scrollable area: 16px gap + (gutter - 17px) margin + 1px = gutter */
+  .team__grid::after {
+    content: '';
+    flex: 0 0 1px;
+    margin-left: calc(var(--gutter) - 17px);
   }
 
   .team__grid::-webkit-scrollbar {

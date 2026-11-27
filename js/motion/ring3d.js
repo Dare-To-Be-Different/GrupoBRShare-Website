@@ -12,10 +12,11 @@ const CONF = {
 const RATIO = 360 / 333; // ring height / width
 
 export function initRing3D() {
-  document.querySelectorAll('[data-ring3d]').forEach(setup);
+  document.querySelectorAll('[data-ring3d]').forEach(setupRing3D);
 }
 
-function setup(ring) {
+/** Also used by method.js for the per-step marks it clones on phones. */
+export function setupRing3D(ring) {
   const kind = ring.dataset.ring3d;
   const tilt = ring.querySelector('.ring3d__tilt');
   const caps = [...ring.querySelectorAll('.cap')].map((el) => ({
@@ -65,7 +66,7 @@ function setup(ring) {
       if (visible && Date.now() - lastInteraction > 4000 && !document.hidden) ring.ripple(0, 0.55, 30);
       if (++runs < 3) setTimeout(idle, 9000);
     };
-    setTimeout(idle, 1700);
+    setTimeout(idle, 2400); // after the entrance: the dot lands ≈ 2.2s in (ring3d.css, --stagger 1.6)
   }
 
   if (env.reduce) return;
@@ -77,7 +78,8 @@ function setup(ring) {
     lastInteraction = Date.now();
   });
 
-  if (!env.finePointer) return;
+  // Small per-step marks (phones) take the tap ripple but no pointer tilt
+  if (!env.finePointer || kind === 'mark') return;
 
   // Pointer tilt on a spring (≈ duration 0.6, bounce 0.15): writes transform on one element only
   const conf = CONF[kind] || CONF.hero;

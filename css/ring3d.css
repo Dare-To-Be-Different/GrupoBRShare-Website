@@ -98,16 +98,42 @@
 
 .ring3d.is-in .cap__fly {
   animation: cap-fly 1100ms var(--ease-out) both;
-  animation-delay: var(--d);
+  animation-delay: calc(var(--d) * var(--stagger, 1));
 }
 
 .ring3d.is-in .cap__fill {
   animation: cap-draw 900ms var(--ease-out) both;
-  animation-delay: var(--d);
+  animation-delay: calc(var(--d) * var(--stagger, 1));
 }
 
 .ring3d.is-in .cap--dot .cap__fly {
-  animation-delay: calc(var(--d) + 520ms);
+  animation-delay: calc(var(--d) * var(--stagger, 1) + 520ms);
+}
+
+/* Hero: the logo comes to life at first paint, colour by colour (blue → amber, then the dot).
+   A slower stagger, and each stroke also comes out of focus as it arrives. The blur sits on
+   .cap__body, above the clip-path on .cap__fill, so its soft edge isn't cut off; nothing 3D
+   lives below .cap__body, so the filter flattens nothing. */
+.ring3d--hero {
+  --stagger: 1.6;
+}
+
+.ring3d--hero.is-in .cap__body {
+  animation: cap-focus 1100ms var(--ease-out) both;
+  animation-delay: calc(var(--d) * var(--stagger));
+}
+
+.ring3d--hero.is-in .cap--dot .cap__body {
+  animation-delay: calc(var(--d) * var(--stagger) + 520ms);
+}
+
+@keyframes cap-focus {
+  from {
+    filter: blur(6px);
+  }
+  to {
+    filter: none;
+  }
 }
 
 .ring3d.is-in .cap--dot .cap__fill {
@@ -147,14 +173,20 @@
   transform: rotateX(10deg) rotateY(-20deg);
 }
 
-/* ---------- Método: glass tubes that fill with colour, one group per step ---------- */
+/* ---------- Método: empty glass tubes that take on each step's colour ----------
+   .ring3d--glass: the empty-tube look (both rings below)
+   .ring3d--steps: desktop sticky ring. Colours fill in like liquid and accumulate; the ring
+                   turns into place step by step
+   .ring3d--mark:  phones, a small copy in each step's header (built by method.js), face-on.
+                   Earlier steps' colours are already there; the step's own colour comes into
+                   focus when the step lights up */
 
 .ring3d--steps .ring3d__stage {
   transform: rotateX(18deg) rotateY(-28deg);
   transition: transform 1000ms var(--ease-in-out);
 }
 
-.ring3d--steps .cap__body {
+.ring3d--glass .cap__body {
   background: color-mix(in srgb, currentColor 5%, transparent);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 20%, transparent);
 }
@@ -189,11 +221,27 @@
     opacity 120ms ease 500ms;
 }
 
-/* Small sticky ring on phones: keep it face-on (an 88px ring gains nothing from the turn) */
-@media (max-width: 1023px) {
-  .ring3d--steps .ring3d__stage {
-    transform: none !important;
-  }
+/* .cap__fill is a leaf, so a filter here flattens nothing */
+.ring3d--mark .cap__fill {
+  opacity: 0;
+  filter: blur(2px);
+  transition:
+    opacity 300ms ease,
+    filter 300ms ease;
+}
+
+.ring3d--mark .cap[data-past] .cap__fill {
+  opacity: 1;
+  filter: none;
+}
+
+/* the step's own colour: 1s fade in while a 2px blur clears */
+.ring3d--mark .cap[data-on] .cap__fill {
+  opacity: 1;
+  filter: blur(0);
+  transition:
+    opacity 1000ms ease-in-out,
+    filter 1000ms ease-in-out;
 }
 
 /* ---------- Reduced motion: no depth motion, no flights, opacity only ---------- */
@@ -207,6 +255,10 @@
 
   .ring3d--steps .ring3d__stage {
     transition: none;
+  }
+
+  .ring3d--hero.is-in .cap__body {
+    animation: none;
   }
 
   .ring3d--steps .cap__fill,
